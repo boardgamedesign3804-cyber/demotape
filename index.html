@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>ごちゃまぜデモテープ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#2f4a63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%232f4a63'/%3E%3Crect x='5' y='12' width='38' height='25' rx='4' fill='%23e2708f'/%3E%3Ccircle cx='17' cy='24' r='5' fill='%23fff'/%3E%3Ccircle cx='31' cy='24' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Kaku+Gothic+New:wght@500;900&display=swap">
+<style>
+*{box-sizing:border-box}:root{--ink:#1c2b39;--gold:#f0b13c;--head:"Kaisei Decol","Hiragino Mincho ProN",serif}
+body{margin:0;background:#2f4a63;color:#fff;font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans",sans-serif}
+#app{max-width:620px;margin:0 auto;padding:16px 14px 40px}h1,h2{font-family:var(--head);line-height:1.25;margin:0;text-align:center}h1{font-size:clamp(28px,8vw,42px)}h2{font-size:34px}p{margin:0}.c{text-align:center}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tape{display:block;width:150px;margin:8px auto 12px}.btn{display:block;width:100%;min-height:54px;border-radius:10px;background:var(--gold);color:var(--ink);font:700 20px var(--head);padding:8px 12px;margin-top:12px}.btn:disabled{background:#ffffff38;color:#ffffffb0}
+.btn.sub{background:#ffffff2b;color:#fff;font-size:18px}.btn.sub:disabled{background:#ffffff14;color:#ffffff90}.btn.link{background:none;color:#fff;font:500 15px "Zen Kaku Gothic New",sans-serif;text-decoration:underline;min-height:44px}
+fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:900;padding:0;margin-bottom:5px}.seg{display:flex;gap:6px}.seg button{flex:1;min-height:48px;border-radius:8px;background:#ffffff2b;font-weight:900}.seg [aria-pressed=true]{background:#fffaf0;color:var(--ink)}
+.tsukau{text-align:center;margin-top:18px}.tsukau b{display:block;font:700 34px/1.2 var(--head);color:var(--gold)}
+.jo{display:flex;justify-content:space-between}.jo b{font:700 24px var(--head);margin:0 3px}.msg{min-height:1.7em;margin:4px 0 8px;font-weight:900}
+.ban{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.ban button{min-height:48px;border-radius:8px;background:#fffaf0;color:var(--ink);font:700 21px var(--head);padding:0}.ban button:disabled{opacity:.38}.ban [aria-pressed=true]{background:var(--gold)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .btn{margin-top:10px}details{margin-top:22px;background:#ffffff17;border-radius:10px;padding:4px 14px}summary{min-height:40px;line-height:40px;font-weight:900;cursor:pointer}details ol{margin:0 0 8px;padding-left:22px}details p{margin-bottom:8px}
+.tou{padding-top:12vh}.tou p{font:700 24px/1.5 var(--head)}.yon{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0}.yon .tape{width:100%;margin:0}.yon b{display:block;text-align:center;font:700 30px var(--head)}
+.nami{display:flex;justify-content:center;align-items:flex-end;gap:6px;height:80px;margin:16px 0}.nami i{width:11px;height:100%;border-radius:6px;background:var(--gold);transform-origin:bottom;animation:nami .45s ease-in-out infinite alternate}.nami i:nth-child(3n){animation-duration:.6s}.nami i:nth-child(4n+1){animation-duration:.36s}@keyframes nami{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+.naru{animation:naru .5s ease-in-out infinite alternate}@keyframes naru{from{transform:rotate(-3deg)}to{transform:rotate(3deg) scale(1.07)}}.awase .reel{animation:maki 1s linear infinite}@keyframes maki{to{transform:rotate(360deg)}}
+.kekka{background:#fffaf0;color:var(--ink);border-radius:14px;padding:22px 18px;margin-top:5vh;text-align:center;animation:pon .35s}.kekka h2{font-size:48px}.kekka.yes h2{color:#a8660a}.kekka.no h2{color:#c0333f}.kekka p{margin-top:10px}.kekka ul{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}.kekka li{background:#f3e6c8;border-radius:8px;padding:6px}.kekka li b{display:block}@keyframes pon{from{transform:scale(.8);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><main id="app"></main>
+<script>/* 曲集めゲームの曲と音源。音は計算で作るので、音声ファイルは要らない。Node とブラウザの両方で動く。
+   曲: {name,bpm(1拍=1の長さ),len(拍),parts:[メロディ,伴奏,低音,リズム]}
+   音の書き方: 高さ/長さ を空白で並べる。和音は c4+e4+g4、休みは -、小節の区切り | は飾り。シャープは c#4、フラットは bb4
+   リズムは K=大太鼓 S=小太鼓 H=刻み R=シンバル C=拍子木 T=和太鼓 X=しゃかしゃか L=鈴 */
+(root=>{
+const PART=['リードギター','サイドギター','ベース','ドラム'];
+const r=(s,n)=>Array(n).fill(s).join(' ');
+const wal=(a,b)=>`-/1 ${a}/1 ${a}/1`, arp=(...n)=>n.map(x=>x+'/1').join(' ');
+const SONGS=[
+{name:'舞踏会のワルツ',bpm:176,len:24,parts:[
+ 'e5/2 g5/1 | c6/2 g5/1 | a5/1 c6/1 a5/1 | g5/3 | e5/1 a5/1 c6/1 | a5/1 f5/1 d5/1 | g5/1 b5/1 d6/1 | c6/3',
+ ['e4+g4+c5','e4+g4+c5','f4+a4+c5','e4+g4+c5','e4+a4+c5','f4+a4+d5','f4+g4+b4','e4+g4+c5'].map(c=>wal(c)).join(' | '),
+ 'c3/2 -/1 | e3/2 -/1 | f3/2 -/1 | c3/2 -/1 | a2/2 -/1 | d3/2 -/1 | g2/2 -/1 | c3/2 -/1',
+ r('K/1 H/1 H/1',8)]},
+{name:'夏祭りのおはやし',bpm:152,len:16,parts:[
+ 'a5/.5 a5/.5 g5/.5 a5/.5 c6/1 a5/1 | g5/.5 e5/.5 g5/.5 a5/.5 g5/1 e5/1 | d5/.5 e5/.5 g5/.5 e5/.5 d5/1 a4/1 | e5/.5 g5/.5 e5/.5 g5/.5 a5/1 -/1',
+ r('-/.5 a4+e5/.5',4)+' | '+r('-/.5 g4+e5/.5',4)+' | '+r('-/.5 a4+d5/.5',4)+' | '+r('-/.5 g4+e5/.5',2)+' a4+e5/1 -/1',
+ 'a2/.5 a2/.5 a2/1 a2/.5 a2/.5 a2/1 | e3/.5 e3/.5 e3/1 e3/.5 e3/.5 e3/1 | d3/.5 d3/.5 d3/1 d3/.5 d3/.5 d3/1 | e3/.5 e3/.5 e3/1 a2/1 -/1',
+ r('T/1 T/.5 T/.5 T/1 C/.5 C/.5',3)+' T/.5 T/.5 T/.5 T/.5 T/1 -/1']},
+{name:'星空の子守歌',bpm:138,len:24,parts:[
+ 'c5/2 f5/1 a5/3 | bb5/2 a5/1 f5/3 | e5/2 g5/1 bb5/3 | a5/2 g5/1 f5/3',
+ [arp('f4','a4','c5','f5','c5','a4'),arp('f4','bb4','d5','f5','d5','bb4'),arp('e4','g4','bb4','c5','bb4','g4'),arp('f4','a4','c5','f5','c5','a4')].join(' | '),
+ 'f2/6 | bb2/6 | c3/6 | f2/6',
+ r('L/3 X/1 X/1 X/1',4)]},
+{name:'名探偵のジャズ',bpm:126,len:16,parts:[
+ '-/.67 a4/.33 d5/.67 f5/.33 g#5/.67 a5/1.33 | -/1 f5/.67 d5/.33 f5/.67 d5/1.33 | -/.67 d5/.33 g5/.67 bb5/.33 a5/.67 g5/1.33 | e5/.67 g5/.33 e5/.67 c#5/.33 a4/2',
+ r('d4+f4+a4+c5/.5 -/1.17 d4+f4+a4+c5/.33 -/2 |',2)+' d4+f4+g4+bb4/.5 -/1.17 d4+f4+g4+bb4/.33 -/2 | c#4+e4+g4+a4/.5 -/1.17 c#4+e4+g4+a4/.33 -/2',
+ 'd3/1 f3/1 a3/1 c4/1 | d4/1 c4/1 a3/1 f3/1 | g3/1 bb3/1 d3/1 f3/1 | a3/1 g3/1 e3/1 c#3/1',
+ r('R/1 R+H/.67 R/.33',8)]},
+{name:'おもちゃの行進',bpm:116,len:16,parts:[
+ 'g5/.75 g5/.25 b5/1 d6/1 b5/1 | c6/.75 c6/.25 e6/1 c6/2 | a5/.75 b5/.25 c6/1 a5/1 f#5/1 | g5/1 b5/1 g5/2',
+ r('-/.5 g4+b4+d5/.5',4)+' | '+r('-/.5 g4+c5+e5/.5',4)+' | '+r('-/.5 f#4+a4+d5/.5',4)+' | '+r('-/.5 g4+b4+d5/.5',3)+' g4+b4+d5/1',
+ 'g2/1 d3/1 g2/1 d3/1 | c3/1 g2/1 c3/1 g2/1 | d3/1 a2/1 d3/1 a2/1 | g2/1 d3/1 g2/2',
+ r('K/.5 S/.25 S/.25 S/.5 S/.5 K/.5 S/.25 S/.25 S/1',4)]},
+{name:'南の島の夕暮れ',bpm:104,len:16,parts:[
+ 'e5/.75 a5/.75 c6/.5 b5/.75 a5/1.25 | f5/.75 a5/.75 d6/.5 c6/.75 a5/1.25 | g#5/.75 b5/.75 e6/.5 d6/.75 b5/1.25 | c6/.75 b5/.75 g#5/.5 a5/2',
+ ['a4+c5+e5','a4+d5+f5','g#4+b4+e5','a4+c5+e5'].map(c=>`${c}/.5 -/.25 ${c}/.5 -/.25 ${c}/.5 -/.5 ${c}/.5 -/.5 ${c}/.5`).join(' | '),
+ 'a2/1.5 e3/1.5 a2/1 | d3/1.5 a3/1.5 d3/1 | e3/1.5 b2/1.5 e3/1 | a2/1.5 e3/.5 a2/2',
+  r('C+X/.5 X/.5 X/.5 C+X/.5 X/.5 X/.5 C+X/.5 X/.5 X/.5 X/.5 C+X/.5 X/.5 C+X/.5 X/.5 X/.5 X/.5',2)]},
+{name:'港のタンゴ',bpm:122,len:16,parts:[
+ 'a5/1 -/.5 g5/.25 f5/.25 e5/.5 f5/.5 d5/1 | bb5/1 -/.5 a5/.25 g5/.25 f5/.5 g5/.5 d5/1 | c#6/1 -/.5 bb5/.25 a5/.25 g5/.5 a5/.5 e5/1 | f5/.5 e5/.5 d5/.5 c#5/.5 d5/1 -/1',
+ ['d4+f4+a4','d4+g4+bb4','c#4+e4+g4'].map(c=>r(c+'/.3 -/.7',3)+` ${c}/.3 -/.2 ${c}/.3 -/.2`).join(' | ')+' | '+r('d4+f4+a4/.3 -/.7',4),
+ 'd3/1.5 d3/.5 a3/1 d3/1 | g2/1.5 g2/.5 d3/1 g2/1 | a2/1.5 a2/.5 e3/1 a2/1 | d3/1.5 a2/.5 d3/1 -/1',
+ r('K/1 K/1 K/1 S/.5 S/.5',3)+' K/1 K/1 S/1 -/1']},
+{name:'子ぐまのさんぽ',bpm:120,len:16,parts:[
+ 'e5/.5 g5/.5 g5/1 a5/.5 g5/.5 e5/1 | f5/.5 a5/.5 a5/1 c6/.5 a5/.5 f5/1 | g5/.5 b5/.5 d6/.5 b5/.5 a5/.5 g5/.5 f5/.5 d5/.5 | e5/.5 g5/.5 c6/1 c6/1 -/1',
+ [['c4','e4+g4'],['c4','f4+a4'],['d4','g4+b4'],['c4','e4+g4']].map(([a,b])=>r(`${a}/.5 ${b}/.5`,4)).join(' | '),
+ 'c3/1 e3/1 g3/1 e3/1 | f3/1 a3/1 c4/1 a3/1 | g3/1 f3/1 d3/1 b2/1 | c3/1 g3/1 c3/1 -/1',
+ r('K/.5 C/.25 C/.25 K/.5 C/.5',8)]},
+{name:'山寺の夕ぐれ',bpm:84,len:12,parts:[
+ 'd5/1.5 eb5/.5 g5/1 a5/1 | bb5/1.5 a5/.5 g5/2 | a5/.5 g5/.5 eb5/1 d5/2',
+ ['d4 a4 d5 a4 d4 a4 d5 a4','g4 bb4 d5 bb4 g4 bb4 d5 bb4','g4 g4 eb5 bb4 d4 a4 d5 a4'].map(x=>x.split(' ').map(n=>n+'/.5').join(' ')).join(' | '),
+ 'd3/3 a2/1 | g2/3 d3/1 | g2/2 d3/2',
+ r('T+L/2 C/1 C/1',3)]},
+{name:'真夜中のロック',bpm:152,len:16,parts:[
+ 'e5/.5 e5/.5 g5/.5 a5/1 g5/.5 e5/1 | c6/.5 c6/.5 b5/.5 g5/1 e5/.5 g5/1 | d6/.5 d6/.5 a5/.5 f#5/1 a5/.5 d6/1 | b5/.5 a5/.5 g5/.5 f#5/.5 e5/1 -/1',
+ ['e4+b4','c4+g4','d4+a4'].map(c=>r(c+'/.5',8)).join(' | ')+' | '+r('e4+b4/.5',4)+' e4+b4/1 -/1',
+ [['e3','g3'],['c3','e3'],['d3','f#3']].map(([a,b])=>r(a+'/.5',6)+` ${b}/.5 ${a}/.5`).join(' | ')+' | '+r('e3/.5',4)+' e3/1 -/1',
+ r('K+H/.5 H/.5 S+H/.5 K+H/.5 K+H/.5 H/.5 S+H/.5 H/.5',4)]},
+{name:'雨の日のカフェ',bpm:118,len:16,parts:[
+ 'c6/1.5 a5/.5 e5/1.5 -/.5 | bb5/1.5 a5/.5 f5/1.5 -/.5 | e5/.5 g5/.5 bb5/.5 a5/1 g5/.5 e5/1 | a5/1.5 g5/.5 a5/2',
+ ['a4+c5+e5','f4+g4+bb4+d5','e4+g4+bb4+c5','a4+c5+e5'].map(c=>`${c}/1 -/.5 ${c}/.5 -/.5 ${c}/.5 -/.5 ${c}/.5`).join(' | '),
+ 'f2/1.5 c3/.5 f2/1.5 c3/.5 | g2/1.5 d3/.5 g2/1.5 d3/.5 | c3/1.5 g2/.5 c3/1.5 g2/.5 | f2/1.5 c3/.5 f2/2',
+ r('X+C/.5 X/.5 X/.5 X+C/.5 X/.5 X/.5 X+C/.5 X/.5 X/.5 X/.5 X+C/.5 X/.5 X/.5 X+C/.5 X/.5 X/.5',2)]},
+{name:'氷の上のオルゴール',bpm:150,len:24,parts:[
+ 'd6/1 b5/1 g5/1 | b5/2 g5/1 | c6/1 e6/1 c6/1 | a5/2 d5/1 | b5/1 d6/1 g6/1 | e6/2 c6/1 | a5/1 c6/1 f#5/1 | g5/3',
+ ['g4 b4 d5','g4 b4 e5','g4 c5 e5','f#4 a4 d5','g4 b4 d5','g4 c5 e5','f#4 a4 d5','g4 b4 d5'].map(x=>{const[a,b,c]=x.split(' ');return[a,b,c,b,c,b].map(n=>n+'/.5').join(' ')}).join(' | '),
+ 'g2/3 | e3/3 | c3/3 | d3/3 | g2/3 | c3/3 | d3/3 | g2/3',
+ r('L/1.5 X/.5 L/1',8)]}
+/* ここから下は、小節ごとの型(# が和音、R が根音、F が5度)に和音をあてはめて書く */
+,...(()=>{
+const ch=(t,l)=>l.map(c=>t.replace(/#/g,c)).join(' | '),ba=(t,l)=>l.map(([a,b])=>t.replace(/R/g,a).replace(/F/g,b)).join(' | '),st=(...n)=>n.map(x=>x+'/.25 -/.25').join(' '),ei=x=>x.split(' ').map(n=>n==='|'?n:n+'/.5').join(' ');
+const S=(name,bpm,len,...parts)=>({name,bpm,len,parts});
+return[
+S('草原のカントリー',168,16,'d5/.5 e5/.5 g5/1 b5/.5 a5/.5 g5/1 | e5/.5 g5/.5 c6/1 b5/.5 a5/.5 g5/1 | f#5/.5 a5/.5 d6/1 c6/.5 a5/.5 f#5/1 | g5/.5 a5/.5 b5/.5 a5/.5 g5/1 -/1',
+ ch(r('-/.5 #/.25 #/.25',4),['g4+b4+d5','g4+c5+e5','f#4+a4+d5','g4+b4+d5']),ba('R/1 F/1 R/1 F/1',[['g2','d3'],['c3','g2'],['d3','a2'],['g2','d3']]),r('K/.5 X/.25 X/.25 S/.5 X/.25 X/.25',8)),
+S('砂漠のキャラバン',96,16,'d5/.5 eb5/.5 f#5/1 g5/.5 f#5/.5 eb5/.5 d5/.5 | g5/.5 bb5/.5 g5/1 eb5/.5 g5/.5 bb5/1 | c6/.5 bb5/.5 g5/1 eb5/.5 g5/.5 c5/1 | f#5/.5 g5/.25 f#5/.25 eb5/.5 f#5/.5 d5/2',
+ ch('#/1.5 #/.5 #/1 #/1',['d4+a4','eb4+bb4','c4+g4','d4+a4']),ba('R/1.5 R/.5 F/1 R/1',[['d3','a2'],['eb3','bb2'],['c3','g2'],['d3','a2']]),r('T/.5 C/1 C/.5 T/1 C/1',4)),
+S('雪山のポルカ',132,16,'f5/.5 bb5/.25 a5/.25 bb5/.5 d6/.5 c6/.5 bb5/.5 f5/1 | eb5/.5 a5/.25 g5/.25 a5/.5 c6/.5 bb5/.5 a5/.5 f5/1 | c6/.5 eb6/.25 d6/.25 c6/.5 a5/.5 f5/.5 g5/.5 a5/1 | bb5/.5 d6/.5 bb5/.5 f5/.5 bb5/1 -/1',
+ ch(r('-/.5 #/.5',4),['f4+bb4+d5','f4+a4+eb5','f4+a4+eb5','f4+bb4+d5']),ba(r('R/.5 -/.5 F/.5 -/.5',2),[['bb2','f2'],['f2','c3'],['f2','c3'],['bb2','f2']]),r('K/.5 S/.5',16)),
+S('朝の体操',126,16,'d5/.5 f#5/.5 a5/.5 f#5/.5 d6/1 a5/1 | b5/.5 g5/.5 b5/.5 d6/.5 g5/2 | a5/.5 c#6/.5 e6/.5 c#6/.5 a5/1 e5/1 | f#5/.5 a5/.5 d6/1 d6/1 -/1',
+ ch('#/1 #/1 #/1 #/1',['f#4+a4+d5','g4+b4+d5','e4+a4+c#5','f#4+a4+d5']),ba(r('R/.5 F/.5',4),[['d2','d3'],['g2','g3'],['a2','a3'],['d2','d3']]),r('K/1 S/1',8)),
+S('海賊の舟歌',200,24,'b4/2 e5/1 e5/2 f#5/1 | a5/2 f#5/1 d5/3 | d#5/2 f#5/1 b5/2 a5/1 | g5/2 f#5/1 e5/3',
+ ch('#/2 #/1 #/2 #/1',['e4+g4+b4','d4+f#4+a4','d#4+f#4+b4','e4+g4+b4']),ba('R/3 F/3',[['e3','b2'],['d3','a2'],['b2','f#2'],['e3','b2']]),r('K/2 X/1 S/2 X/1',4)),
+S('雲の上のバラード',76,12,'g5/1.5 bb5/.5 | eb6/1 c6/1 | c6/.5 bb5/.5 ab5/1 | f5/1 ab5/1 | g5/4',
+ ei('eb4 g4 bb4 g4 | c4 eb4 g4 eb4 | c4 eb4 ab4 eb4 | d4 f4 bb4 f4 | eb4 g4 bb4 g4 eb5 bb4 g4 eb4'),'eb3/2 | c3/2 | ab2/2 | bb2/2 | eb3/4',r('K/1 H/.5 H/.5 S/1 H/.5 H/.5',3)),
+S('忍者の足音',140,16,'b5/.5 -/.5 b5/.25 a5/.25 f#5/.5 b5/.5 -/.5 d6/1 | e5/.5 -/.5 e5/.25 g5/.25 b5/.5 g5/.5 -/.5 e5/1 | f#5/.5 -/.5 f#5/.25 a5/.25 c#6/.5 a5/.5 -/.5 f#5/1 | d5/.5 e5/.5 f#5/.5 a5/.5 b5/1 -/1',
+ ch(r('#/.25 -/.75',4),['f#4+b4+d5','e4+g4+b4','f#4+a4+c#5','f#4+b4+d5']),ba('R/.5 -/.5 R/.5 R/.5 -/.5 R/.5 F/1',[['b2','f#3'],['e3','b2'],['f#3','c#3'],['b2','b2']]),r('C/.5 X/.25 X/.25 X/.5 C/.5',8)),
+S('ロボットの工場',132,16,`${st('c5','eb5','g5','eb5')} c6/.5 g5/.5 eb5/1 | ${st('ab5','eb5','ab5','c6')} eb6/.5 c6/.5 ab5/1 | ${st('f5','ab5','c6','ab5')} f6/.5 c6/.5 ab5/1 | ${st('g5','b5','d6','b5')} g5/1 -/1`,
+ ch(r('#/.25 -/.25',8),['eb4+g4+c5','eb4+ab4+c5','f4+ab4+c5','d4+g4+b4']),ba(r('R/.25 -/.25 R/.25 R/.25',4),[['c3'],['ab2'],['f2'],['g2']]),r('K/.5 C/.25 C/.25 S/.5 C/.5',8)),
+S('盆おどりの夜',108,16,'d5/1 e5/.5 g5/.5 a5/1 g5/1 | b5/1 a5/.5 b5/.5 g5/.5 e5/.5 e5/1 | d5/.5 e5/.5 a5/1 a5/.5 e5/.5 d5/1 | g5/1 a5/.5 g5/.5 g5/1 -/1',
+ ch('-/1 #/1 -/1 #/1',['g4+d5','e4+b4','d4+a4','g4+d5']),ba('R/2 F/1 R/1',[['g2','d3'],['e3','b2'],['d3','a2'],['g2','d3']]),r('T/1 T/.5 C/.5 T/1 C/1',4)),
+S('黒猫のブルース',100,16,'-/.67 e5/.33 a5/.67 b5/.33 c#6/.67 a5/1.33 | -/.67 a5/.33 c6/.67 d6/.33 c6/.67 a5/1.33 | b5/.67 g#5/.33 e5/.67 d5/.33 e5/.67 b5/1.33 | c#6/.67 a5/.33 g5/.67 e5/.33 a5/2',
+ ch(r('#/.67 #/.33',4),['g4+a4+c#5','f#4+a4+c5','g#4+b4+d5','g4+a4+c#5']),'a2/1 c#3/1 e3/1 f#3/1 | d3/1 f#3/1 a3/1 b3/1 | e3/1 g#3/1 b2/1 e3/1 | a2/1 e3/1 a2/2',r('K/.67 H/.33 S/.67 H/.33',8)),
+S('妖精の森',132,24,'a5/.5 c#6/.5 e6/1 c#6/1 | a5/.5 c#6/.5 f#6/1 c#6/1 | f#5/.5 a5/.5 d6/1 a5/1 | g#5/.5 b5/.5 e6/2 | c#6/1 e6/1 a5/1 | d6/1 f#6/1 d6/1 | b5/1 g#5/1 b5/1 | a5/3',
+ ch('#/1.5 #/1.5',['e4+a4+c#5','f#4+a4+c#5','f#4+a4+d5','e4+g#4+b4','e4+a4+c#5','f#4+a4+d5','e4+g#4+b4','e4+a4+c#5']),ba('R/2 F/1',[['a2','e3'],['f#2','c#3'],['d3','a2'],['e3','b2'],['a2','e3'],['d3','a2'],['e3','b2'],['a2','e3']]),r('L/1 X/.5 X/.5 X/1',8)),
+S('ジャングル探検',116,16,'g5/.5 bb5/.25 g5/.25 d5/.5 g5/.5 bb5/.5 a5/.5 g5/1 | d6/.5 bb5/.25 d6/.25 g5/.5 bb5/.5 a5/.5 g5/.5 d5/1 | c6/.5 eb6/.25 c6/.25 g5/.5 c6/.5 bb5/.5 g5/.5 eb5/1 | d5/.5 f#5/.5 a5/.5 f#5/.5 d5/1 -/1',
+ ch(r('-/.75 #/.25 -/.5 #/.5',2),['g4+bb4+d5','g4+bb4+d5','g4+c5+eb5','f#4+a4+d5']),ba(r('R/.75 R/.25 F/.5 R/.5',2),[['g2','d3'],['g2','d3'],['c3','g2'],['d3','a2']]),r('T/.5 C/.25 T/.25 T/.5 C/.25 C/.25',8)),
+S('王様の行列',92,16,'f5/1 f5/.5 g5/.5 a5/1 c6/1 | g5/1 g5/.5 a5/.5 e5/2 | d6/1 c6/.5 bb5/.5 f5/1 bb5/1 | a5/1 c6/1 f5/2',
+ ch('#/1 #/.5 #/.5 #/1 #/1',['f4+a4+c5','e4+g4+c5','f4+bb4+d5','f4+a4+c5']),ba('R/2 F/2',[['f2','c3'],['c3','g2'],['bb2','f2'],['f2','f2']]),r('T/1 S/.5 S/.5 T/1 S/1',4)),
+S('びっくりサーカス',184,16,ei('e5 f5 e5 d#5 e5 g#5')+' b5/1 | '+ei('a5 b5 a5 g#5 a5 c6')+' e6/1 | '+ei('e6 d6 b5 g#5 e5 g#5')+' b5/1 | '+ei('c6 b5 a5 e5')+' a5/1 -/1',
+ ch(r('-/.5 #/.5',4),['g#4+b4','a4+e5','g#4+b4','a4+e5']),ba(r('R/.5 -/.5 F/.5 -/.5',2),[['e3','b2'],['a2','e3'],['e3','b2'],['a2','e3']]),r('K/.5 S/.5 K/.5 S/.25 S/.25',8)),
+S('真夏のサーフィン',160,16,'e5/.5 g#5/.5 b5/.5 b5/.5 c#6/1 b5/1 | a5/.5 c#6/.5 e6/.5 e6/.5 c#6/1 a5/1 | b5/.5 b5/.5 d#6/.5 b5/.5 f#5/1 b5/1 | g#5/.5 b5/.5 e6/1 e6/1 -/1',
+ ch('#/1 -/.5 #/1 #/.5 #/1',['e4+g#4+b4','e4+a4+c#5','d#4+f#4+b4','e4+g#4+b4']),ba(r('R/.5 R/.5 F/.5 F/.5',2),[['e3','b2'],['a2','e3'],['b2','f#3'],['e3','b2']]),r('K+H/.5 H/.5 S/.25 S/.25 H/.5 K+H/.5 K/.5 S+H/.5 H/.5',4)),
+S('波間のレゲエ',88,16,'f#5/.75 a5/.25 c#6/1 a5/.5 c#6/.5 f#5/1 | a5/.75 f#5/.25 d6/1 a5/.5 f#5/.5 d5/1 | g#5/.75 b5/.25 e6/1 b5/.5 g#5/.5 e5/1 | c#6/.5 a5/.5 g#5/.5 a5/.5 f#5/1 -/1',
+ ch(r('-/.5 #/.25 -/.25',4),['f#4+a4+c#5','f#4+a4+d5','e4+g#4+b4','f#4+a4+c#5']),ba('-/.5 R/.5 F/.5 R/.5 R/1 F/1',[['f#2','c#3'],['d3','a2'],['e3','b2'],['f#2','c#3']]),r('H/.5 H/.5 K+S/.5 H/.5',8)),
+S('時計じかけの町',108,16,ei('ab5 c6 ab5 c6')+' eb6/1 c6/1 | '+ei('db6 f6 db6 f6')+' ab5/2 | '+ei('g5 bb5 g5 bb5')+' eb6/1 bb5/1 | '+ei('c6 bb5 ab5 eb5')+' ab5/2',
+ [['ab4','eb5'],['ab4','db5'],['g4','eb5'],['ab4','c5']].map(([a,b])=>r(`${a}/.5 ${b}/.5`,4)).join(' | '),ba('R/1 -/1 F/1 -/1',[['ab2','eb3'],['db3','ab2'],['eb3','bb2'],['ab2','eb3']]),r('C/.5 H/.5',16)),
+S('旅立ちの朝',136,16,'e5/1 g5/.5 b5/1 a5/.5 g5/1 | e5/1 g5/.5 c6/1 b5/.5 g5/1 | d5/1 g5/.5 b5/1 d6/.5 b5/1 | a5/1.5 f#5/.5 d5/2',
+ ch('#/1.5 #/1.5 #/1',['e4+g4+b4','e4+g4+c5','d4+g4+b4','d4+f#4+a4']),ba('R/1.5 R/1.5 F/1',[['e3','b2'],['c3','g2'],['g2','d3'],['d3','a2']]),r('K/1 S/.5 K/1 K/.5 S/1',4))
+]})()
+];
+const N={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+const midi=t=>{const m=/^([a-g])(#|b)?(\d)$/.exec(t);if(!m)throw Error('音の書き方: '+t);return 12*(+m[3]+1)+N[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)};
+/* 文字の譜面を [{t,d,p:[高さ…]}] にする */
+const read=(txt,drum)=>{let t=0;const out=[];for(const w of txt.split(/[\s|]+/).filter(Boolean)){const[a,b]=w.split('/'),d=+b;if(!(d>0))throw Error('長さ: '+w);if(a!=='-')out.push({t,d,p:a.split('+').map(drum?x=>x:midi)});t+=d}return{out,len:t}};
+/* 1つのパートを波形にする。SR は標本化周波数 */
+const TAIL=.9,secs=s=>s.len*60/s.bpm+TAIL;
+function render(si,pi,SR=22050){
+  const s=SONGS[si],b=60/s.bpm,buf=new Float32Array(Math.ceil(secs(s)*SR)),ev=read(s.parts[pi],pi===3).out;let seed=si*9+7;
+  const rnd=()=>(seed=(seed*16807)%2147483647)/1073741824-1,add=(at,dur,f)=>{const o=Math.round(at*SR),n=Math.min(buf.length-o,Math.ceil(dur*SR));for(let i=0;i<n;i++)buf[o+i]+=f(i/SR)};
+  const W=2*Math.PI,S=Math.sin,E=Math.exp,hz=m=>440*2**((m-69)/12);
+  const D={K:()=>[.35,t=>.8*E(-t*13)*S(W*(75*t+5*(1-E(-t*40))))+.25*E(-t*90)*S(W*420*t)],
+    T:()=>[.5,t=>.8*E(-t*9)*S(W*(110*t+3*(1-E(-t*35))))+.3*E(-t*30)*S(W*310*t)],
+    S:()=>[.18,t=>.38*E(-t*24)*rnd()+.25*E(-t*30)*S(W*200*t)],
+    H:()=>{let l=0;return[.08,t=>{const x=rnd(),y=x-l;l=x;return .22*E(-t*55)*y}]},
+    X:()=>{let l=0;return[.1,t=>{const x=rnd(),y=x-l;l=x;return .13*Math.min(1,t*60)*E(-t*38)*y}]},
+    R:()=>{let l=0;return[.5,t=>{const x=rnd(),y=x-l;l=x;return E(-t*9)*(.07*y+.05*S(W*3170*t)+.04*S(W*4410*t))}]},
+    C:()=>[.12,t=>.5*E(-t*45)*(S(W*1900*t)+.4*S(W*2850*t))],
+    L:()=>[.9,t=>.16*E(-t*4)*(S(W*2093*t)+.5*S(W*5600*t)*E(-t*8))]};
+  for(const e of ev){const at=e.t*b,d=e.d*b;
+    for(const p of e.p){
+      if(pi===3){const[l,f]=D[p]();add(at,l,f);continue}
+      const f=hz(p);
+      /* リードギター: 軽くひずませ、伸ばしながら少し揺らす */
+      if(pi===0)add(at,d+.12,t=>{const g=Math.min(1,t*180)*(t>d*.92?E(-(t-d*.92)*28):1)*(.45+.55*E(-t*2.2)),v=W*f*t+.22*Math.min(1,t*2.5)*S(W*5.3*t),x=S(v)+.55*S(2*v)+.4*S(3*v)+.22*S(4*v)+.12*S(5*v);return .3*g*Math.tanh(1.7*x)});
+      /* サイドギター: ひずみのない、はじいた音。和音は上の音ほどわずかに遅らせて、かき鳴らした感じにする */
+      if(pi===1)add(at+e.p.indexOf(p)*.011,Math.max(.5,d)+.25,t=>{let x=0;for(let h=1;h<7;h++)x+=S(W*f*h*t*(1+.0002*h*h))*S(h*.55)/h*E(-t*(2.6+h*1.9));return .3*Math.min(1,t*400)*x});
+      /* 低音は、スマホの小さなスピーカーでも聞こえるよう倍音を多めにする */
+      if(pi===2)add(at,d+.1,t=>{let x=0;for(let h=1;h<8;h++)x+=S(W*f*h*t)/h**.8*E(-t*h*.9);return .2*Math.min(1,t*120)*(t>d*.85?E(-(t-d*.85)*25):1)*E(-t*1.1)*x});
+    }}
+  /* パートごとの大きさをそろえる。リズムは山の高さで頭打ちにする */
+  let q=0,top=0;for(const x of buf){q+=x*x;top=Math.max(top,Math.abs(x))}const k=Math.min([.15,.1,.11,.1][pi]/Math.sqrt(q/buf.length),(pi===3?.7:.9)/top);for(let i=0;i<buf.length;i++)buf[i]*=k;
+  return buf}
+/* 何枚でも重ねる。[[曲,パート],…] */
+const made=new Map;      // 一度作った音は取っておき、2回目からすぐ鳴らす
+const once=(s,p,SR)=>{const k=[s,p,SR].join();if(!made.has(k)){if(made.size>39)made.delete(made.keys().next().value);made.set(k,render(s,p,SR))}return made.get(k)};
+function mix(list,SR=22050){const b=list.map(([s,p])=>once(s,p,SR)),out=new Float32Array(Math.max(...b.map(x=>x.length)));for(const x of b)for(let i=0;i<x.length;i++)out[i]+=x[i];for(let i=0;i<out.length;i++)out[i]=Math.tanh(out[i]*.9);return out}
+/* 正解は、同じ曲の4つの違うパート */
+const judge=l=>l.length===4&&l.every(x=>x[0]===l[0][0])&&new Set(l.map(x=>x[1])).size===4;
+const api={SONGS,PART,read,render,mix,judge,secs};
+if(typeof module!=='undefined')module.exports=api;else root.SongSet=api;
+})(this);
+</script>
+<script>/* 紙の番号カードで遊ぶ人のための画面。番号を割り当て、パートを鳴らし、答え合わせをする */
+(()=>{
+const M=window.SongSet,$=q=>document.querySelector(q),app=$('#app'),KEY='demotape.1',INK='#1c2b39';
+const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.v===1&&s.map.every(([a,p])=>M.SONGS[a]&&p<4)?s:null}catch{return null}},keep=()=>{try{s?localStorage.setItem(KEY,JSON.stringify(s)):localStorage.removeItem(KEY)}catch{}};
+const rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n,shuffle=a=>{for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+let s=load(),opt={n:4,ex:2},sel=new Set,play=false,ac=null,src=null,tick=null,lock=null;
+const reel=x=>`<g transform="translate(${x} 15)"><g class="reel"><circle r="5" fill="#fffaf0" stroke="${INK}" stroke-width="1.6"/><path d="M0 -4.4V4.4M-4.4 0H4.4" stroke="${INK}" stroke-width="1.5"/></g></g>`;
+const tape=`<svg class="tape" viewBox="0 0 48 31" aria-hidden="true"><rect x="1" y="1" width="46" height="29" rx="4" fill="#e2708f" stroke="${INK}" stroke-width="2"/><rect x="5" y="4.5" width="38" height="18" rx="2.5" fill="#fff"/><rect x="10" y="9" width="28" height="12" rx="6" fill="${INK}"/>${reel(16)}${reel(32)}<path d="M13 29.5L16 24.5H32L35 29.5" fill="none" stroke="${INK}" stroke-width="2"/></svg>`;
+const start=o=>{const k=o.n+o.ex,songs=shuffle([...M.SONGS.keys()]).slice(0,k);return{v:1,n:o.n,ex:o.ex,map:shuffle(songs.flatMap(a=>[0,1,2,3].map(p=>[a,p]))),out:0,end:null}};
+
+function hush(){clearTimeout(tick);if(src){try{src.stop()}catch{}src=null}play=false}
+/* iPhoneとiPadでは、押した瞬間に始めないと鳴らない */
+function sound(l,fin){
+  hush();play=true;const list=l.map(c=>s.map[c-1]),sec=Math.max(...list.map(x=>M.secs(M.SONGS[x[0]])));
+  try{if(navigator.audioSession)navigator.audioSession.type='playback';ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();
+    const d=M.mix(list),b=ac.createBuffer(1,d.length,22050);b.getChannelData(0).set(d);src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start()}catch(e){console.warn(e)}
+  tick=setTimeout(()=>{hush();fin()},sec*1000);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(play&&!$('.awase')){hush();draw()}}else wake()});
+/* 遊んでいる間は画面を消さない(使える端末だけ) */
+async function wake(){try{if(s&&!s.end&&!lock){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>lock=null}}catch{}}
+
+const how=`<details><summary>遊び方</summary><ol><li>画面に出た番号までのカードを混ぜ、4枚ずつ配ります。残りは山札です。</li><li>手番の人がこの端末を持ちます。山札を引くか、捨て札から1枚選んで取り、手札から1枚捨てます。</li><li>カードの番号を押すと、そのパートの音が聞けます。4つまで同時に鳴らせます。捨て札を聞けるのは、1手番に1枚だけです。</li><li>4本で1曲に戻せたと思ったら、手番の最後に「4本で答え合わせ」を押します。正解なら1位です。間違えたらドボンで、順位は下から埋まり、手札は捨て札になります。</li></ol><p>音は全員に聞こえてかまいません。番号は、ほかの人に見えないように押してください。</p><p>音が出ないときは、端末の音量を上げ、消音（マナーモード）を切ってください。</p></details>`;
+const seg=(id,t,l,v)=>`<fieldset><legend>${t}</legend><div class="seg">${l.map(([a,b])=>`<button type="button" data-${id}="${a}" aria-pressed="${a===v}">${b}</button>`).join('')}</div></fieldset>`;
+function draw(){
+  if(!s){const k=opt.n+opt.ex;
+    app.innerHTML=`${tape}<h1>ごちゃまぜデモテープ</h1><p class="c">混ざったテープを聞き分けて、1曲を復元しよう。</p>${seg('n','人数',[2,3,4,5,6].map(n=>[n,n+'人']),opt.n)}${seg('ex','使う曲の数',[2,3,4].map(n=>[n,`${opt.n+n}曲`]),opt.ex)}
+<p class="tsukau">使うカード<b>1〜${k*4}番</b></p><button class="btn" id="go" type="button">番号を割り当てて始める</button>${how}`;
+    app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{opt.n=+b.dataset.n;draw()});app.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{opt.ex=+b.dataset.ex;draw()});
+    $('#go').onclick=()=>{s=start(opt);sel.clear();keep();wake();draw();scrollTo(0,0)};return}
+  const l=[...sel].sort((a,b)=>a-b);
+  app.innerHTML=`<div class="jo"><span>カード <b>1〜${s.map.length}</b>番</span><span>ドボン <b>${s.out}</b>人</span></div>
+<p class="msg" aria-live="polite">${play?`${l.join('・')}番を再生中`:l.length?`${l.join('・')}番を選んでいます`:'カードの番号を押してください（4つまで）'}</p>
+<div class="ban">${s.map.map((_,i)=>`<button type="button" data-c="${i+1}" class="${play&&sel.has(i+1)?'naru':''}" aria-pressed="${sel.has(i+1)}" ${!sel.has(i+1)&&sel.size>3?'disabled':''}>${i+1}</button>`).join('')}</div>
+<button class="btn" id="kiku" type="button" ${l.length?'':'disabled'}>${play?'■ 止める':l.length>1?`♪ ${l.length}本を同時に聞く`:l.length?`♪ ${l[0]}番を聞く`:'♪ 番号を選んで聞く'}</button>
+<div class="two"><button class="btn sub" id="clr" type="button">消して次の人へ</button><button class="btn sub" id="call" type="button" ${l.length===4?'':'disabled'}>4本で答え合わせ</button></div>${how}<button class="btn link" id="new" type="button">最初からやり直す</button>`;
+  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;hush();sel.has(c)?sel.delete(c):sel.add(c);draw()});
+  $('#kiku').onclick=()=>{if(play){hush();return draw()}sound(l,draw);draw()};
+  $('#clr').onclick=()=>{hush();sel.clear();draw()};
+  $('#call').onclick=()=>{hush();ask(`${l.join('・')}番で答え合わせをしますか？間違えるとドボンです。`,'答え合わせをする',()=>check(l))};
+  $('#new').onclick=()=>{hush();ask('番号の割り当てを消して、最初からやり直しますか？今のゲームは続けられなくなります。','やり直す',()=>{s=null;sel.clear();keep();draw()})};
+}
+function ask(t,yes,f){app.innerHTML=`<div class="tou"><p>${t}</p><button class="btn" id="yes" type="button">${yes}</button><button class="btn sub" id="no" type="button">戻る</button></div>`;$('#yes').onclick=f;$('#no').onclick=draw;scrollTo(0,0)}
+function check(l){
+  app.innerHTML=`<div class="awase"><h2>答え合わせ</h2><div class="yon">${l.map(c=>`<div>${tape}<b>${c}</b></div>`).join('')}</div><div class="nami">${'<i></i>'.repeat(12)}</div><p class="c">合奏を聞いてください…</p><button class="btn sub" id="skip" type="button">すぐに結果を見る</button></div>`;
+  let done=false;const go=()=>{if(done)return;done=true;hush();result(l)};sound(l,go);$('#skip').onclick=go;scrollTo(0,0);
+}
+function result(l){
+  const list=l.map(c=>s.map[c-1]),ok=M.judge(list);sel.clear();
+  if(ok)s.end='ok';else{s.out++;if(s.out>=s.n-1)s.end='last'}keep();
+  app.innerHTML=ok?`<div class="kekka yes">${tape}<h2>復元成功！</h2><p>「${M.SONGS[list[0][0]].name}」がそろいました。宣言した人が1位です。</p><ul>${list.map((x,i)=>[x[1],l[i]]).sort((a,b)=>a[0]-b[0]).map(([p,c])=>`<li>${c}番<b>${M.PART[p]}</b></li>`).join('')}</ul><button class="btn" id="again" type="button">もう一度遊ぶ</button></div>`
+   :`<div class="kekka no"><h2>ドボン！</h2><p>宣言した人は${s.n-s.out+1}位で、ここで抜けます。手札の4枚は捨て札にしてください。</p>${s.end?'<p><b>残った1人が1位です。</b></p>':''}<button class="btn" id="again" type="button">${s.end?'もう一度遊ぶ':'次の人へ'}</button></div>`;
+  $('#again').onclick=()=>{if(s.end){opt={n:s.n,ex:s.ex};s=null;keep()}draw();scrollTo(0,0)};
+}
+if(s?.end)s=null;draw();
+})();
+</script>
+</body></html>
